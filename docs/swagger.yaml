@@ -1,0 +1,580 @@
+basePath: /api/v1
+definitions:
+  MyStartApp_internal_domain.Genre:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  MyStartApp_internal_transport_http.ErrorResp:
+    properties:
+      error:
+        type: string
+    type: object
+  MyStartApp_internal_usecase_news.NewsListOutput:
+    properties:
+      has_more:
+        type: boolean
+      news:
+        items:
+          $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsOutput'
+        type: array
+      total:
+        type: integer
+    type: object
+  MyStartApp_internal_usecase_news.NewsOutput:
+    properties:
+      artist_id:
+        type: string
+      audio_url:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_transport_http_user.ArtistInfo:
+    properties:
+      audio_url:
+        type: string
+      avatar_url:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      genres:
+        items:
+          $ref: '#/definitions/MyStartApp_internal_domain.Genre'
+        type: array
+      id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_transport_http_user.AuthResp:
+    properties:
+      access_token:
+        type: string
+      refresh_token:
+        type: string
+    type: object
+  internal_transport_http_user.LoginReq:
+    properties:
+      nickname:
+        type: string
+      password:
+        type: string
+    required:
+    - nickname
+    - password
+    type: object
+  internal_transport_http_user.RefreshReq:
+    properties:
+      refresh_token:
+        type: string
+    required:
+    - refresh_token
+    type: object
+  internal_transport_http_user.RegisterReq:
+    properties:
+      nickname:
+        maxLength: 32
+        minLength: 3
+        type: string
+      password:
+        minLength: 6
+        type: string
+    required:
+    - nickname
+    - password
+    type: object
+  internal_transport_http_user.UserMeResp:
+    properties:
+      artist:
+        $ref: '#/definitions/internal_transport_http_user.ArtistInfo'
+      created_at:
+        type: string
+      id:
+        type: string
+      nickname:
+        type: string
+      updated_at:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: |-
+    API MusiciansAPP
+    Авторизация через заголовок X-Access-Token: <token>.
+  title: MusiciansAPP API
+  version: "1.0"
+paths:
+  /news:
+    get:
+      description: Returns a paginated list of published news.
+      parameters:
+      - default: 20
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: list of published news
+          schema:
+            items:
+              $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsListOutput'
+            type: array
+        "500":
+          description: failed to get news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      summary: Get published news
+      tags:
+      - news
+    post:
+      consumes:
+      - multipart/form-data
+      description: Creates a news post for the current artist. Requires multipart/form-data
+        due to image/audio uploads.
+      parameters:
+      - description: News title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: News content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: Image file
+        in: formData
+        name: image
+        type: file
+      - description: Audio file
+        in: formData
+        name: audio
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: news created
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsOutput'
+        "400":
+          description: failed to parse form data / title and content are required
+            / failed to read image or audio file
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: missing authorization header / invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: artist profile not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: 'failed to create news: ...'
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Create news
+      tags:
+      - news
+  /news/{id}:
+    delete:
+      description: Deletes a news post owned by the current artist.
+      parameters:
+      - description: News ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: news deleted
+        "400":
+          description: invalid news id format
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: missing authorization header / invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "403":
+          description: you don't have permission to delete this news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: artist profile not found / news not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: 'failed to delete news: ...'
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Delete news
+      tags:
+      - news
+    get:
+      description: Returns a single news post. Drafts and other unpublished statuses
+        are accessible only by their owner.
+      parameters:
+      - description: News ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: news data
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsOutput'
+        "400":
+          description: invalid news id format
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: missing authorization header / invalid or expired token (for
+            unpublished news)
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "403":
+          description: you don't have permission to view this news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: news not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: failed to get news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Get news by ID
+      tags:
+      - news
+    patch:
+      consumes:
+      - multipart/form-data
+      description: Updates an existing news post. Requires multipart/form-data.
+      parameters:
+      - description: News ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: News title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: News content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: New image file
+        in: formData
+        name: image
+        type: file
+      - description: New audio file
+        in: formData
+        name: audio
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: news updated
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsOutput'
+        "400":
+          description: invalid news id format / failed to parse form data / title
+            and content are required / cannot edit news in current status
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: missing authorization header / invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "403":
+          description: you don't have permission to edit this news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: artist profile not found / news not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: 'failed to update news: ...'
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Update news
+      tags:
+      - news
+  /news/{id}/publish:
+    post:
+      description: Transitions a news post from DRAFT to PUBLISHED status.
+      parameters:
+      - description: News ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: news published
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsOutput'
+        "400":
+          description: invalid news id format / news must be in DRAFT status to publish
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: missing authorization header / invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "403":
+          description: you don't have permission to publish this news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: artist profile not found / news not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: 'failed to publish news: ...'
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Publish news
+      tags:
+      - news
+  /news/my:
+    get:
+      description: Returns a paginated list of news belonging to the current artist.
+      parameters:
+      - default: 20
+        description: Limit
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: list of my news
+          schema:
+            items:
+              $ref: '#/definitions/MyStartApp_internal_usecase_news.NewsListOutput'
+            type: array
+        "401":
+          description: missing authorization header / invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: artist profile not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: failed to get news
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Get my news
+      tags:
+      - news
+  /users/login:
+    post:
+      consumes:
+      - application/json
+      description: Returns an access/refresh token pair for valid credentials.
+      parameters:
+      - description: Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_transport_http_user.LoginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: tokens issued
+          schema:
+            $ref: '#/definitions/internal_transport_http_user.AuthResp'
+        "400":
+          description: invalid request body
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: invalid credentials
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: internal server error
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      summary: Login user
+      tags:
+      - users
+  /users/me:
+    delete:
+      description: Deletes the user identified by the access token.
+      responses:
+        "204":
+          description: user deleted
+        "401":
+          description: invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "404":
+          description: user not found
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: failed to delete user
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Delete current user
+      tags:
+      - users
+    get:
+      description: Returns the current user and the linked artist profile (if any).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: user data
+          schema:
+            $ref: '#/definitions/internal_transport_http_user.UserMeResp'
+        "401":
+          description: invalid or expired token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: failed to get user info
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      security:
+      - ApiKeyAuth: []
+      summary: Get current user
+      tags:
+      - users
+  /users/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Exchanges a refresh token for a new access/refresh token pair.
+      parameters:
+      - description: Refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_transport_http_user.RefreshReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: tokens refreshed
+          schema:
+            $ref: '#/definitions/internal_transport_http_user.AuthResp'
+        "400":
+          description: invalid request body
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "401":
+          description: invalid or expired refresh token
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: internal server error
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      summary: Refresh tokens
+      tags:
+      - users
+  /users/register:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new user with the given nickname and password.
+      parameters:
+      - description: Registration payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_transport_http_user.RegisterReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: user created
+        "400":
+          description: invalid request body
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "409":
+          description: user with this nickname already exists
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+        "500":
+          description: internal server error
+          schema:
+            $ref: '#/definitions/MyStartApp_internal_transport_http.ErrorResp'
+      summary: Register user
+      tags:
+      - users
+securityDefinitions:
+  ApiKeyAuth:
+    description: Введите "Bearer <access_token>"
+    in: header
+    name: X-Access-Token
+    type: apiKey
+swagger: "2.0"

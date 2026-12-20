@@ -1,0 +1,880 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "API MusiciansAPP\nАвторизация через заголовок X-Access-Token: \u003ctoken\u003e.",
+        "title": "MusiciansAPP API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/api/v1",
+    "paths": {
+        "/news": {
+            "get": {
+                "description": "Returns a paginated list of published news.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "news"
+                ],
+                "summary": "Get published news",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "list of published news",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsListOutput"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "failed to get news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Creates a news post for the current artist. Requires multipart/form-data due to image/audio uploads.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "news"
+                ],
+                "summary": "Create news",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "News title",
+                        "name": "title",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "News content",
+                        "name": "content",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Image file",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Audio file",
+                        "name": "audio",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "news created",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsOutput"
+                        }
+                    },
+                    "400": {
+                        "description": "failed to parse form data / title and content are required / failed to read image or audio file",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "missing authorization header / invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "artist profile not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to create news: ...",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/news/my": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns a paginated list of news belonging to the current artist.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "news"
+                ],
+                "summary": "Get my news",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "list of my news",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsListOutput"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "missing authorization header / invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "artist profile not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to get news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/news/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns a single news post. Drafts and other unpublished statuses are accessible only by their owner.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "news"
+                ],
+                "summary": "Get news by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "News ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "news data",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsOutput"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid news id format",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "missing authorization header / invalid or expired token (for unpublished news)",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "403": {
+                        "description": "you don't have permission to view this news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "news not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to get news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Deletes a news post owned by the current artist.",
+                "tags": [
+                    "news"
+                ],
+                "summary": "Delete news",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "News ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "news deleted"
+                    },
+                    "400": {
+                        "description": "invalid news id format",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "missing authorization header / invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "403": {
+                        "description": "you don't have permission to delete this news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "artist profile not found / news not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to delete news: ...",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Updates an existing news post. Requires multipart/form-data.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "news"
+                ],
+                "summary": "Update news",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "News ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "News title",
+                        "name": "title",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "News content",
+                        "name": "content",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "New image file",
+                        "name": "image",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "New audio file",
+                        "name": "audio",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "news updated",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsOutput"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid news id format / failed to parse form data / title and content are required / cannot edit news in current status",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "missing authorization header / invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "403": {
+                        "description": "you don't have permission to edit this news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "artist profile not found / news not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to update news: ...",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/news/{id}/publish": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Transitions a news post from DRAFT to PUBLISHED status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "news"
+                ],
+                "summary": "Publish news",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "News ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "news published",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsOutput"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid news id format / news must be in DRAFT status to publish",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "missing authorization header / invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "403": {
+                        "description": "you don't have permission to publish this news",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "artist profile not found / news not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to publish news: ...",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/login": {
+            "post": {
+                "description": "Returns an access/refresh token pair for valid credentials.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Login user",
+                "parameters": [
+                    {
+                        "description": "Credentials",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_transport_http_user.LoginReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "tokens issued",
+                        "schema": {
+                            "$ref": "#/definitions/internal_transport_http_user.AuthResp"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "invalid credentials",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Returns the current user and the linked artist profile (if any).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Get current user",
+                "responses": {
+                    "200": {
+                        "description": "user data",
+                        "schema": {
+                            "$ref": "#/definitions/internal_transport_http_user.UserMeResp"
+                        }
+                    },
+                    "401": {
+                        "description": "invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to get user info",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Deletes the user identified by the access token.",
+                "tags": [
+                    "users"
+                ],
+                "summary": "Delete current user",
+                "responses": {
+                    "204": {
+                        "description": "user deleted"
+                    },
+                    "401": {
+                        "description": "invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "404": {
+                        "description": "user not found",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to delete user",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/refresh": {
+            "post": {
+                "description": "Exchanges a refresh token for a new access/refresh token pair.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Refresh tokens",
+                "parameters": [
+                    {
+                        "description": "Refresh token",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_transport_http_user.RefreshReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "tokens refreshed",
+                        "schema": {
+                            "$ref": "#/definitions/internal_transport_http_user.AuthResp"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "401": {
+                        "description": "invalid or expired refresh token",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/register": {
+            "post": {
+                "description": "Creates a new user with the given nickname and password.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Register user",
+                "parameters": [
+                    {
+                        "description": "Registration payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_transport_http_user.RegisterReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "user created"
+                    },
+                    "400": {
+                        "description": "invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "409": {
+                        "description": "user with this nickname already exists",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    },
+                    "500": {
+                        "description": "internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/MyStartApp_internal_transport_http.ErrorResp"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "MyStartApp_internal_domain.Genre": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "MyStartApp_internal_transport_http.ErrorResp": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "MyStartApp_internal_usecase_news.NewsListOutput": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "news": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/MyStartApp_internal_usecase_news.NewsOutput"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "MyStartApp_internal_usecase_news.NewsOutput": {
+            "type": "object",
+            "properties": {
+                "artist_id": {
+                    "type": "string"
+                },
+                "audio_url": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "image_url": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_transport_http_user.ArtistInfo": {
+            "type": "object",
+            "properties": {
+                "audio_url": {
+                    "type": "string"
+                },
+                "avatar_url": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "genres": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/MyStartApp_internal_domain.Genre"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_transport_http_user.AuthResp": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "refresh_token": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_transport_http_user.LoginReq": {
+            "type": "object",
+            "required": [
+                "nickname",
+                "password"
+            ],
+            "properties": {
+                "nickname": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_transport_http_user.RefreshReq": {
+            "type": "object",
+            "required": [
+                "refresh_token"
+            ],
+            "properties": {
+                "refresh_token": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_transport_http_user.RegisterReq": {
+            "type": "object",
+            "required": [
+                "nickname",
+                "password"
+            ],
+            "properties": {
+                "nickname": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "minLength": 3
+                },
+                "password": {
+                    "type": "string",
+                    "minLength": 6
+                }
+            }
+        },
+        "internal_transport_http_user.UserMeResp": {
+            "type": "object",
+            "properties": {
+                "artist": {
+                    "$ref": "#/definitions/internal_transport_http_user.ArtistInfo"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "description": "Введите \"Bearer \u003caccess_token\u003e\"",
+            "type": "apiKey",
+            "name": "X-Access-Token",
+            "in": "header"
+        }
+    }
+}

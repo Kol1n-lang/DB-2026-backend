@@ -1,0 +1,64 @@
+USER
+
+POST /api/v1/users/register — регистрация пользователя по нику и паролю.
+
+POST /api/v1/users/login — авторизация пользователя и получение JWT токена.
+
+GET /api/v1/users/me — получение данных текущего пользователя.
+
+DELETE /api/v1/users/me — удаление аккаунта пользователя.
+
+ARTIST
+
+POST /api/v1/artists — создание профиля артиста с описанием, фото, аудио и жанрами.
+
+GET /api/v1/artists/me — получение собственного профиля артиста.
+
+PATCH /api/v1/artists/me — изменение описания, фото, аудио и списка жанров.
+
+DELETE /api/v1/artists/me — удаление профиля артиста.
+
+GET /api/v1/artists/:id — получение информации о конкретном артисте.
+
+GET /api/v1/artists/feed — получение следующей карточки артиста для свайпа.
+
+SWIPE
+
+POST /api/v1/swipes — создание действия LIKE или SKIP над карточкой артиста.
+
+GET /api/v1/swipes/sent — список артистов, которым поставлен лайк.
+
+GET /api/v1/swipes/received — список артистов, поставивших лайк текущему артисту.
+
+GET /api/v1/matches — список взаимных лайков.
+
+GENRE
+
+GET /api/v1/genres — получение списка доступных музыкальных жанров.
+
+NEWS
+
+POST /api/v1/news — создание черновика новости.
+
+PATCH /api/v1/news/:id — редактирование новости.
+
+DELETE /api/v1/news/:id — удаление новости.
+
+GET /api/v1/news — получение общей ленты опубликованных новостей.
+
+GET /api/v1/news/my — получение списка собственных новостей.
+
+GET /api/v1/news/:id — получение конкретной новости.
+
+POST /api/v1/news/:id/purchase — создание платежа на продвижение новости.
+
+PAYMENT
+
+POST /api/v1/payments/webhook — webhook для получения уведомления об успешной оплате от платежной системы.
+
+GET /api/v1/payments/:id — получение текущего статуса платежа.
+
+ALTER TABLE news ADD COLUMN genre_id uuid REFERENCES genres(id);
+CREATE INDEX idx_news_genre_published
+    ON news (genre_id, published_at DESC)
+    WHERE status = 'published';
